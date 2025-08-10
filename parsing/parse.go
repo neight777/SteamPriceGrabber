@@ -1,10 +1,11 @@
 package parsing
 
 import (
-	"SteamPriceGrabber/networking"
-	"encoding/json"
-	"fmt"
-	"time"
+	json "encoding/json"
+	fmt "fmt"
+	time "time"
+
+	networking "github.com/neight777/SteamPriceGrabber/networking"
 )
 
 func Response_to_json(data string) networking.SteamResponse {
@@ -35,8 +36,8 @@ func Dump_all_skins(collection string, stattrak bool, rarity string) {
 	for i := 0; i < len(data.Results); i++ {
 		info = append(info, fmt.Sprintf("%s: %s\n", data.Results[i].Name, data.Results[i].SellPriceText))
 	}
-	start += 10
-	iterations := int(float64(data.TotalCount / 10))
+	start += 10                                      //first page already processed; change to start of next 10 items (next page)
+	iterations := int(float64(data.TotalCount / 10)) //get number of pages from total skin count
 
 	for i := 0; i < iterations; i++ {
 		endpoint = fmt.Sprintf(endpoint_footprint, start, collection, quality, rarity)
@@ -46,7 +47,7 @@ func Dump_all_skins(collection string, stattrak bool, rarity string) {
 		for j := 0; j < len(data.Results); j++ {
 			info = append(info, fmt.Sprintf("%s: %s\n", data.Results[j].Name, data.Results[j].SellPriceText))
 		}
-		start += 10
+		start += 10 //next page
 	}
 
 	fmt.Println(collection)

@@ -21,7 +21,7 @@ func Response_to_json(data string) networking.SteamResponse {
 
 func Dump_all_skins(collection string, stattrak bool, rarity string) {
 	start := 0
-	quality := "normal"
+	quality := "tag_normal"
 	if stattrak {
 		quality = "tag_strange"
 	}

@@ -12,7 +12,6 @@ type Data struct {
 }
 
 func Get_request(endpoint string) Data {
-	fmt.Println("request sent")
 	resp, err := http.Get(endpoint)
 	if err != nil {
 		fmt.Println(err)

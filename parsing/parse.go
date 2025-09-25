@@ -3,10 +3,16 @@ package parsing
 import (
 	json "encoding/json"
 	fmt "fmt"
+	"net/http"
+	"slices"
 	time "time"
 
 	networking "github.com/neight777/SteamPriceGrabber/networking"
 )
+
+var proxies = []string{
+	"103.147.246.77",
+}
 
 func Response_to_json(data string) networking.SteamResponse {
 	bytes := []byte(data)
@@ -20,6 +26,18 @@ func Response_to_json(data string) networking.SteamResponse {
 }
 
 func Dump_all_skins(collection string, stattrak bool, rarity string) {
+
+	// socks, err := proxy.SOCKS5("tcp" /*proxies[rand.Intn(0)]*/, "97.209.212.67:53281", nil, proxy.Direct)
+	// if err != nil {
+	// 	fmt.Println("proxy error")
+	// }
+
+	// tr := &http.Transport{Dial: socks.Dial}
+
+	client := &http.Client{
+		// Transport: tr,
+	}
+
 	start := 0
 	quality := "tag_normal"
 	if stattrak {
@@ -30,8 +48,9 @@ func Dump_all_skins(collection string, stattrak bool, rarity string) {
 	endpoint := fmt.Sprintf(endpoint_footprint, start, collection, quality, rarity)
 
 	var info []string
-	resp := networking.Get_request(endpoint)
+	resp := networking.Get_request(endpoint, *client)
 	data := Response_to_json(resp.Body)
+	fmt.Println(resp.Status)
 
 	for i := 0; i < len(data.Results); i++ {
 		info = append(info, fmt.Sprintf("%s: %s\n", data.Results[i].Name, data.Results[i].SellPriceText))
@@ -42,14 +61,16 @@ func Dump_all_skins(collection string, stattrak bool, rarity string) {
 	for i := 0; i < iterations; i++ {
 		endpoint = fmt.Sprintf(endpoint_footprint, start, collection, quality, rarity)
 		time.Sleep(10 * time.Second) //fuck rate limit
-		resp = networking.Get_request(endpoint)
+		resp = networking.Get_request(endpoint, *client)
 		data = Response_to_json(resp.Body)
+		fmt.Println(resp.Status)
 		for j := 0; j < len(data.Results); j++ {
 			info = append(info, fmt.Sprintf("%s: %s\n", data.Results[j].Name, data.Results[j].SellPriceText))
 		}
 		start += 10 //next page
 	}
 
-	fmt.Println(collection)
+	idx := slices.Index(networking.Collections_short, collection)
+	fmt.Println(networking.Collections_long[idx])
 	fmt.Println(info)
 }

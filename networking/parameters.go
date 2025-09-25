@@ -1,7 +1,7 @@
 package networking
 
 //all collections with skins of rarity gray through pink (tradeup eligible)
-var Collections_short = [...]string{
+var Collections_short = []string{
 	"tag_set_inferno_2",
 	"tag_set_nuke_2",
 	"tag_set_dust_2_2021",
@@ -89,9 +89,10 @@ var Collections_short = [...]string{
 	"tag_set_community_11",
 	"tag_set_community_1",
 	"tag_set_xraymachine",
+	"tag_set_community_36",
 }
 
-var Collections_long = [...]string{
+var Collections_long = []string{
 	"The 2018 Inferno Collection",
 	"The 2018 Nuke Collection",
 	"The 2021 Dust 2 Collection",
@@ -179,6 +180,7 @@ var Collections_long = [...]string{
 	"The Wildfire Collection",
 	"The Winter Offensive Collection",
 	"The X-Ray Collection",
+	"The Genesis Collection",
 }
 
 var Rarity_short = [...]string{

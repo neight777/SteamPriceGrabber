@@ -11,8 +11,9 @@ type Data struct {
 	Status int
 }
 
-func Get_request(endpoint string) Data {
-	resp, err := http.Get(endpoint)
+func Get_request(endpoint string, client http.Client) Data {
+
+	resp, err := client.Get(endpoint)
 	if err != nil {
 		fmt.Println(err)
 	}

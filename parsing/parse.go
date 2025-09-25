@@ -8,6 +8,7 @@ import (
 	time "time"
 
 	networking "github.com/neight777/SteamPriceGrabber/networking"
+	// proxy "golang.org/x/net/proxy"
 )
 
 var proxies = []string{
@@ -61,7 +62,7 @@ func Dump_all_skins(collection string, stattrak bool, rarity string) {
 	for i := 0; i < iterations; i++ {
 		endpoint = fmt.Sprintf(endpoint_footprint, start, collection, quality, rarity)
 		time.Sleep(10 * time.Second) //fuck rate limit
-		resp = networking.Get_request(endpoint)
+		resp = networking.Get_request(endpoint, *client)
 		data = Response_to_json(resp.Body)
 		fmt.Println(resp.Status)
 		for j := 0; j < len(data.Results); j++ {

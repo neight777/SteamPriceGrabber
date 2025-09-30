@@ -1,21 +1,20 @@
 package parsing
 
 import (
+	"bufio"
 	json "encoding/json"
 	fmt "fmt"
 	"net/http"
-	"slices"
-	time "time"
+	"strconv"
+	"strings"
+
+	sql "database/sql"
 
 	networking "github.com/neight777/SteamPriceGrabber/networking"
-	// proxy "golang.org/x/net/proxy"
+	proxy "golang.org/x/net/proxy"
 )
 
-var proxies = []string{
-	"103.147.246.77",
-}
-
-func Response_to_json(data string) networking.SteamResponse {
+func response_to_json(data string) networking.SteamResponse {
 	bytes := []byte(data)
 	var response networking.SteamResponse
 	err := json.Unmarshal(bytes, &response)
@@ -26,17 +25,32 @@ func Response_to_json(data string) networking.SteamResponse {
 	return response
 }
 
-func Dump_all_skins(collection string, stattrak bool, rarity string) {
+func retry_request(endpoint string) networking.Data {
+	socks, err := proxy.SOCKS5("tcp", "p.webshare.io:9999", nil, proxy.Direct)
+	if err != nil {
+		fmt.Println("proxy error")
+	}
 
-	// socks, err := proxy.SOCKS5("tcp" /*proxies[rand.Intn(0)]*/, "97.209.212.67:53281", nil, proxy.Direct)
-	// if err != nil {
-	// 	fmt.Println("proxy error")
-	// }
-
-	// tr := &http.Transport{Dial: socks.Dial}
+	tr := &http.Transport{Dial: socks.Dial}
 
 	client := &http.Client{
-		// Transport: tr,
+		Transport: tr,
+	}
+
+	return networking.Get_request(endpoint, *client)
+}
+
+func Dump_all_skins(collection string, stattrak bool, rarity string, database *sql.DB) {
+
+	socks, err := proxy.SOCKS5("tcp", "p.webshare.io:9999", nil, proxy.Direct)
+	if err != nil {
+		fmt.Println("proxy error")
+	}
+
+	tr := &http.Transport{Dial: socks.Dial}
+
+	client := &http.Client{
+		Transport: tr,
 	}
 
 	start := 0
@@ -50,8 +64,12 @@ func Dump_all_skins(collection string, stattrak bool, rarity string) {
 
 	var info []string
 	resp := networking.Get_request(endpoint, *client)
-	data := Response_to_json(resp.Body)
-	fmt.Println(resp.Status)
+	data := response_to_json(resp.Body)
+	for resp.Status == 429 {
+		fmt.Println("429: retrying")
+		resp = retry_request(endpoint)
+		data = response_to_json(resp.Body)
+	}
 
 	for i := 0; i < len(data.Results); i++ {
 		info = append(info, fmt.Sprintf("%s: %s\n", data.Results[i].Name, data.Results[i].SellPriceText))
@@ -61,9 +79,13 @@ func Dump_all_skins(collection string, stattrak bool, rarity string) {
 
 	for i := 0; i < iterations; i++ {
 		endpoint = fmt.Sprintf(endpoint_footprint, start, collection, quality, rarity)
-		time.Sleep(10 * time.Second) //fuck rate limit
 		resp = networking.Get_request(endpoint, *client)
-		data = Response_to_json(resp.Body)
+		data = response_to_json(resp.Body)
+		for resp.Status == 429 {
+			fmt.Println("429: retrying")
+			resp = retry_request(endpoint)
+			data = response_to_json(resp.Body)
+		}
 		fmt.Println(resp.Status)
 		for j := 0; j < len(data.Results); j++ {
 			info = append(info, fmt.Sprintf("%s: %s\n", data.Results[j].Name, data.Results[j].SellPriceText))
@@ -71,7 +93,48 @@ func Dump_all_skins(collection string, stattrak bool, rarity string) {
 		start += 10 //next page
 	}
 
-	idx := slices.Index(networking.Collections_short, collection)
-	fmt.Println(networking.Collections_long[idx])
-	fmt.Println(info)
+	//idx := slices.Index(networking.Collections_short, collection)
+	//collection_name := networking.Collections_long[idx]
+	for i := 0; i < len(info); i++ {
+		st := strings.Contains(info[i], "StatTrak™")
+		if st {
+			str := info[i]
+			info[i] = strings.TrimPrefix(str, "StatTrak™")
+		}
+		reader := strings.NewReader(info[i])
+		bufReader := bufio.NewReader(reader)
+		gun, err := bufReader.ReadString('|')
+		if err != nil {
+			fmt.Println(err)
+			return
+		}
+		info[i] = strings.TrimPrefix(info[i], gun+" ")
+		gun = strings.TrimSuffix(gun, " |")
+		reader = strings.NewReader(info[i])
+		bufReader = bufio.NewReader(reader)
+		skin, err := bufReader.ReadString(byte('('))
+		if err != nil {
+			fmt.Println(err)
+			return
+		}
+		info[i] = strings.TrimPrefix(info[i], skin)
+		skin = strings.TrimSuffix(skin, " (")
+		reader = strings.NewReader(info[i])
+		bufReader = bufio.NewReader(reader)
+		wear, err := bufReader.ReadString(byte(')'))
+		if err != nil {
+			fmt.Println(err)
+			return
+		}
+		info[i] = strings.TrimPrefix(info[i], wear)
+		wear = strings.TrimSuffix(wear, ")")
+		price := strings.TrimPrefix(info[i], ": $")
+		price = strings.TrimSuffix(price, "\n")
+		price_decimal, err := strconv.ParseFloat(price, 64)
+		if err != nil {
+			fmt.Println(err)
+			return
+		}
+		fmt.Println(price_decimal)
+	}
 }

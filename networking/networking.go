@@ -17,12 +17,12 @@ func Get_request(endpoint string, client http.Client) Data {
 	if err != nil {
 		fmt.Println(err)
 	}
-	defer resp.Body.Close()
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		fmt.Println(err)
 	}
+	defer resp.Body.Close()
 
 	var response Data
 

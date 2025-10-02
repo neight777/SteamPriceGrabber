@@ -189,4 +189,14 @@ var Rarity_short = [...]string{
 	"tag_Rarity_Uncommon_Weapon",  //industrial grade
 	"tag_Rarity_Mythical_Weapon",  //restricted grade
 	"tag_Rarity_Legendary_Weapon", //classified grade
+	"tag_Rarity_Ancient_Weapon",   //covert grade
+}
+
+var Rarities_short = map[string]string{
+	"tag_Rarity_Common_Weapon":    "consumer",
+	"tag_Rarity_Rare_Weapon":      "milspec",
+	"tag_Rarity_Uncommon_Weapon":  "industrial",
+	"tag_Rarity_Mythical_Weapon":  "restricted",
+	"tag_Rarity_Legendary_Weapon": "classified",
+	"tag_Rarity_Ancient_Weapon":   "covert",
 }

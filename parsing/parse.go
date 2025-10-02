@@ -5,6 +5,7 @@ import (
 	json "encoding/json"
 	fmt "fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -65,8 +66,8 @@ func Dump_all_skins(collection string, stattrak bool, rarity string, database *s
 	var info []string
 	resp := networking.Get_request(endpoint, *client)
 	data := response_to_json(resp.Body)
-	for resp.Status == 429 {
-		fmt.Println("429: retrying")
+	for resp.Status != 200 {
+		fmt.Println("shitty request: retrying")
 		resp = retry_request(endpoint)
 		data = response_to_json(resp.Body)
 	}
@@ -81,20 +82,23 @@ func Dump_all_skins(collection string, stattrak bool, rarity string, database *s
 		endpoint = fmt.Sprintf(endpoint_footprint, start, collection, quality, rarity)
 		resp = networking.Get_request(endpoint, *client)
 		data = response_to_json(resp.Body)
-		for resp.Status == 429 {
-			fmt.Println("429: retrying")
+		for resp.Status != 200 {
+			fmt.Println("shitty request: retrying")
 			resp = retry_request(endpoint)
 			data = response_to_json(resp.Body)
 		}
-		fmt.Println(resp.Status)
 		for j := 0; j < len(data.Results); j++ {
 			info = append(info, fmt.Sprintf("%s: %s\n", data.Results[j].Name, data.Results[j].SellPriceText))
 		}
 		start += 10 //next page
 	}
 
-	//idx := slices.Index(networking.Collections_short, collection)
-	//collection_name := networking.Collections_long[idx]
+	idx := slices.Index(networking.Collections_short, collection)
+	collection_name := networking.Collections_long[idx]
+	rarity_db := networking.Rarities_short[rarity]
+	fmt.Println(collection_name)
+	fmt.Println(rarity_db)
+
 	for i := 0; i < len(info); i++ {
 		st := strings.Contains(info[i], "StatTrak™")
 		if st {
@@ -130,11 +134,13 @@ func Dump_all_skins(collection string, stattrak bool, rarity string, database *s
 		wear = strings.TrimSuffix(wear, ")")
 		price := strings.TrimPrefix(info[i], ": $")
 		price = strings.TrimSuffix(price, "\n")
+		price = strings.Replace(price, ",", "", -1)
 		price_decimal, err := strconv.ParseFloat(price, 64)
 		if err != nil {
 			fmt.Println(err)
 			return
 		}
+
 		fmt.Println(price_decimal)
 	}
 }

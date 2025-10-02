@@ -42,6 +42,9 @@ func retry_request(endpoint string) networking.Data {
 }
 
 func Dump_all_skins(collection string, stattrak bool, rarity string, database *sql.DB) {
+	if (strings.Compare(networking.Rarities_short[rarity], "consumer") == 0) && stattrak {
+		return
+	}
 
 	socks, err := proxy.SOCKS5("tcp", "p.webshare.io:9999", nil, proxy.Direct)
 	if err != nil {
@@ -95,15 +98,16 @@ func Dump_all_skins(collection string, stattrak bool, rarity string, database *s
 
 	idx := slices.Index(networking.Collections_short, collection)
 	collection_name := networking.Collections_long[idx]
-	rarity_db := networking.Rarities_short[rarity]
-	fmt.Println(collection_name)
-	fmt.Println(rarity_db)
+	rarity_table := networking.Rarities_short[rarity]
 
 	for i := 0; i < len(info); i++ {
+		if strings.Contains(info[i], "★ StatTrak™") {
+			continue
+		}
 		st := strings.Contains(info[i], "StatTrak™")
 		if st {
 			str := info[i]
-			info[i] = strings.TrimPrefix(str, "StatTrak™")
+			info[i] = strings.TrimPrefix(str, "StatTrak™ ")
 		}
 		reader := strings.NewReader(info[i])
 		bufReader := bufio.NewReader(reader)
@@ -141,6 +145,15 @@ func Dump_all_skins(collection string, stattrak bool, rarity string, database *s
 			return
 		}
 
-		fmt.Println(price_decimal)
+		query := fmt.Sprintf(`
+        INSERT INTO %s (price, gun, skin, statTrak, wear, collection_name) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE price = VALUES(price)`, rarity_table)
+
+		database.Exec(query, price_decimal, gun, skin, stattrak, wear, collection_name)
+		if stattrak {
+			fmt.Printf("Added: StatTrak™ %s %s $%.2f %s | %s | %s to db \n", gun, skin, price_decimal, wear, collection_name, rarity_table)
+		} else {
+			fmt.Printf("Added: %s %s $%.2f %s | %s | %s to db \n", gun, skin, price_decimal, wear, collection_name, rarity_table)
+		}
+
 	}
 }

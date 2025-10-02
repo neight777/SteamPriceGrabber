@@ -8,7 +8,12 @@ import (
 
 func main() {
 	db := database.Get_db("skins")
-	for i := 0; i < len(networking.Collections_short); i++ {
-		parsing.Dump_all_skins(networking.Collections_short[i], false, "tag_Rarity_Ancient_Weapon", db)
+	for j := 0; j < len(networking.Rarity_short); j++ {
+		for i := 0; i < len(networking.Collections_short); i++ {
+			parsing.Dump_all_skins(networking.Collections_short[i], false, networking.Rarity_short[j], db)
+		}
+		for i := 0; i < len(networking.Collections_short); i++ {
+			parsing.Dump_all_skins(networking.Collections_short[i], true, networking.Rarity_short[j], db)
+		}
 	}
 }
